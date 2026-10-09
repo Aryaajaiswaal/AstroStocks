@@ -6,7 +6,7 @@ AstroStocks is a live Indian stock-comparison workspace that combines current NS
 
 - `/` — cinematic Navagraha observatory with a scroll-led research story and backend-derived stock analysis
 - `/compare` — live multi-stock comparison with polling, charts, market stats, and Vedic alignment
-- `/profile` — private-on-surface birth profile and personal alignment simulation
+- `/profile` — browser-stored birth profile and personal alignment simulation
 
 ## Run locally
 
@@ -30,7 +30,7 @@ Stock reference records do not contain verified listing times. The engine theref
 
 ### Managed LLM configuration
 
-The server-side AstroStocks research brief requires `MANUS_API_URL` and `MANUS_API_KEY`. Copy `.env.example` to `.env`, set both values from the managed LLM integration configuration, then restart the application server. `.env` is ignored by Git; never commit or paste API keys into source files or browser code. Without these values, `POST /api/agent/research` returns HTTP 503 with the missing server setting.
+The server-side AstroStocks research brief requires `MANUS_API_URL` and `MANUS_API_KEY`. Copy `.env.example` to `.env`, set both values from an OpenAI-compatible chat-completions provider, then restart the application server. `MANUS_API_URL` is the API host/base: the application appends `/v1/chat/completions` and requests `gpt-5-mini`. Do not include that path in the variable itself. `.env` is ignored by Git; never commit or paste API keys into source files, browser code, or chat. Without these values, `POST /api/agent/research` returns HTTP 503 with the missing server setting.
 
 ## Validate and build
 

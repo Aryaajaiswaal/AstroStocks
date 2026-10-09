@@ -1,15 +1,14 @@
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Check, ChevronRight, LoaderCircle, LockKeyhole, Save, ShieldCheck, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, Check, ChevronRight, LoaderCircle, LockKeyhole, Save, Sparkles } from "lucide-react";
 import { Link } from "wouter";
 import AppShell from "@/components/AppShell";
-import { demoProfile } from "@/data/astrostocks";
+import ZodiacWheel from "@/components/ZodiacWheel";
 
 type BirthInputs = {
   birthDate: string;
   birthTime: string;
   place: string;
-  name?: string;
-  numerologySystem: string;
+  numerologySystem: "Pythagorean" | "Chaldean";
 };
 
 type CalculatedKundli = {
@@ -20,73 +19,54 @@ type CalculatedKundli = {
   dasha: { system?: string; mahadasha?: string; antardasha?: string };
   life_path?: number;
   numerology?: { life_path?: number; system?: "Pythagorean" | "Chaldean" };
+  planetary_positions?: Record<string, { sign: string; degree: number; retrograde: boolean }>;
   label?: string;
-  provenance?: { calculation_timestamp?: string; location_source?: string };
+  provenance?: { calculation_timestamp?: string; location_source?: string; ruleset_version?: string; ephemeris_version?: string };
 };
 
-const emptyCalculated: CalculatedKundli = {
-  rashi: "",
-  nakshatra: "",
-  nakshatra_pada: 0,
-  lagna: null,
-  dasha: {},
-};
+const emptyInputs: BirthInputs = { birthDate: "", birthTime: "", place: "", numerologySystem: "Pythagorean" };
+const emptyCalculated: CalculatedKundli = { rashi: "", nakshatra: "", nakshatra_pada: 0, lagna: null, dasha: {} };
 
-function loadStored(): { inputs: BirthInputs; calculated: CalculatedKundli } {
+function readStoredProfile() {
   const raw = localStorage.getItem("astro-profile");
-  if (!raw) {
-    return {
-      inputs: {
-        birthDate: demoProfile.birthDate,
-        birthTime: demoProfile.birthTime,
-        place: demoProfile.place,
-        numerologySystem: demoProfile.numerologySystem,
-      },
-      calculated: emptyCalculated,
-    };
-  }
+  if (!raw) return { inputs: emptyInputs, calculated: emptyCalculated, engineCalculated: false };
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     return {
       inputs: {
-        birthDate: String(parsed.birthDate ?? demoProfile.birthDate),
-        birthTime: String(parsed.birthTime ?? demoProfile.birthTime),
-        place: String(parsed.place ?? demoProfile.place),
-        name: typeof parsed.name === "string" ? parsed.name : undefined,
-        numerologySystem: String(parsed.numerologySystem ?? "Pythagorean"),
+        birthDate: typeof parsed.birthDate === "string" ? parsed.birthDate : "",
+        birthTime: typeof parsed.birthTime === "string" ? parsed.birthTime : "",
+        place: typeof parsed.place === "string" ? parsed.place : "",
+        numerologySystem: parsed.numerologySystem === "Chaldean" ? "Chaldean" as const : "Pythagorean" as const,
       },
       calculated: {
-        rashi: String(parsed.rashi ?? ""),
-        nakshatra: String(parsed.nakshatra ?? ""),
-        nakshatra_pada: Number(parsed.nakshatra_pada ?? 0),
-        lagna: (parsed.lagna as CalculatedKundli["lagna"]) ?? null,
-        dasha: (parsed.dasha as CalculatedKundli["dasha"]) ?? {},
-        life_path: typeof parsed.lifePath === "string" || typeof parsed.lifePath === "number"
-          ? Number(parsed.lifePath)
-          : typeof parsed.life_path === "number"
-            ? parsed.life_path
-            : undefined,
+        rashi: typeof parsed.rashi === "string" ? parsed.rashi : "",
+        nakshatra: typeof parsed.nakshatra === "string" ? parsed.nakshatra : "",
+        nakshatra_pada: typeof parsed.nakshatra_pada === "number" ? parsed.nakshatra_pada : 0,
+        lagna: parsed.lagna && typeof parsed.lagna === "object" ? parsed.lagna as CalculatedKundli["lagna"] : null,
+        dasha: parsed.dasha && typeof parsed.dasha === "object" ? parsed.dasha as CalculatedKundli["dasha"] : {},
+        life_path: typeof parsed.life_path === "number" ? parsed.life_path : Number(parsed.lifePath) || undefined,
+        numerology: parsed.numerology && typeof parsed.numerology === "object" ? parsed.numerology as CalculatedKundli["numerology"] : undefined,
+        planetary_positions: parsed.planetary_positions && typeof parsed.planetary_positions === "object"
+          ? parsed.planetary_positions as CalculatedKundli["planetary_positions"]
+          : undefined,
         label: typeof parsed.label === "string" ? parsed.label : undefined,
-        provenance: parsed.provenance as CalculatedKundli["provenance"],
+        provenance: parsed.provenance && typeof parsed.provenance === "object" ? parsed.provenance as CalculatedKundli["provenance"] : undefined,
       },
+      engineCalculated: parsed.calculatedByEngine === true,
     };
-  } catch {
-    return {
-      inputs: {
-        birthDate: demoProfile.birthDate,
-        birthTime: demoProfile.birthTime,
-        place: demoProfile.place,
-        numerologySystem: demoProfile.numerologySystem,
-      },
-      calculated: emptyCalculated,
-    };
+  } catch (error) {
+    console.error("Could not read the saved AstroStocks profile.", error);
+    return { inputs: emptyInputs, calculated: emptyCalculated, engineCalculated: false };
   }
 }
 
 export function Profile() {
-  const stored = loadStored();
+  const [stored] = useState(readStoredProfile);
   const [inputs, setInputs] = useState<BirthInputs>(stored.inputs);
   const [calculated, setCalculated] = useState<CalculatedKundli>(stored.calculated);
+  const [profileVerified, setProfileVerified] = useState(stored.engineCalculated);
+  const [inputsChanged, setInputsChanged] = useState(false);
   const [saved, setSaved] = useState(false);
   const [calculating, setCalculating] = useState(false);
   const [error, setError] = useState("");
@@ -94,12 +74,13 @@ export function Profile() {
   const updateInput = (key: keyof BirthInputs, value: string) => {
     setSaved(false);
     setError("");
+    setInputsChanged(true);
     setInputs((current) => ({ ...current, [key]: value }));
   };
 
   const calculateAndSave = async () => {
-    if (!inputs.birthDate || !inputs.birthTime || !inputs.place) {
-      setError("Birth date, birth time, and birth place are required.");
+    if (!inputs.birthDate || !inputs.birthTime || !inputs.place.trim()) {
+      setError("Enter your birth date, local birth time, and place to calculate a chart.");
       return;
     }
     setCalculating(true);
@@ -111,13 +92,12 @@ export function Profile() {
         body: JSON.stringify({
           birthDate: inputs.birthDate,
           birthTime: inputs.birthTime,
-          place: inputs.place,
-          name: inputs.name,
+          place: inputs.place.trim(),
           numerologySystem: inputs.numerologySystem,
         }),
       });
       const payload = await response.json() as CalculatedKundli & { error?: string };
-      if (!response.ok) throw new Error(payload.error ?? "Could not calculate Kundli.");
+      if (!response.ok) throw new Error(payload.error ?? "The research engine could not calculate this chart.");
       const nextCalculated: CalculatedKundli = {
         rashi: payload.rashi,
         nakshatra: payload.nakshatra,
@@ -126,16 +106,13 @@ export function Profile() {
         dasha: payload.dasha ?? {},
         life_path: payload.life_path ?? payload.numerology?.life_path,
         numerology: payload.numerology,
+        planetary_positions: payload.planetary_positions,
         label: payload.label ?? "CALCULATED BY ASTRO ENGINE",
         provenance: payload.provenance,
       };
-      setCalculated(nextCalculated);
       const toStore = {
-        birthDate: inputs.birthDate,
-        birthTime: inputs.birthTime,
-        place: inputs.place,
-        name: inputs.name,
-        numerologySystem: inputs.numerologySystem,
+        ...inputs,
+        place: inputs.place.trim(),
         rashi: nextCalculated.rashi,
         nakshatra: nextCalculated.nakshatra,
         nakshatra_pada: nextCalculated.nakshatra_pada,
@@ -143,182 +120,95 @@ export function Profile() {
         dasha: nextCalculated.dasha,
         lifePath: String(nextCalculated.life_path ?? ""),
         life_path: nextCalculated.life_path,
+        numerology: nextCalculated.numerology,
+        planetary_positions: nextCalculated.planetary_positions,
         label: nextCalculated.label,
         provenance: nextCalculated.provenance,
         calculatedByEngine: true,
       };
       localStorage.setItem("astro-profile", JSON.stringify(toStore));
+      setCalculated(nextCalculated);
+      setProfileVerified(true);
+      setInputsChanged(false);
       window.dispatchEvent(new Event("astro-profile-updated"));
       setSaved(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not calculate Kundli.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The research engine could not calculate this chart.");
     } finally {
       setCalculating(false);
     }
   };
 
-  useEffect(() => {
-    // If stored profile has birth inputs but no calculated rashi, leave calculated empty (do not invent).
-  }, []);
-
-  const dashaLabel = calculated.dasha?.mahadasha
+  const hasCalculatedProfile = profileVerified && Boolean(calculated.rashi && calculated.nakshatra);
+  const dashaLabel = calculated.dasha.mahadasha
     ? `${calculated.dasha.mahadasha}${calculated.dasha.antardasha ? ` / ${calculated.dasha.antardasha}` : ""}`
-    : "";
+    : null;
 
   return (
     <AppShell activePath="/profile" pageEyebrow="My Kundli">
-      <section className="page-intro compact">
+      <section className="profile-intro">
         <div>
-          <p className="eyebrow coral">PERSONALIZED ASTRO LENS · जन्म कुंडली</p>
-          <p className="vedic-kicker">जन्म · राशि · नक्षत्र · ग्रह दशा <span /> JANMA · RĀŚI · NAKṢATRA · DASHA</p>
-          <h1>Make your market<br /><em>personal.</em></h1>
-          <p className="lede">
-            Enter birth date, time, and place. The deterministic astro engine calculates Rashi, Nakshatra, Lagna, Dasha, and life path.
-            Calculated fields cannot be edited manually.
-          </p>
+          <p className="page-kicker"><Sparkles size={13} /> PERSONAL SKY · DETERMINISTIC PROFILE</p>
+          <h1>Your chart.<br /><em>Your coordinates.</em></h1>
+          <p className="page-lede">Birth details become a calculated reference point for your personal lens. The calculations come from the research engine; their astrological interpretation is belief-based, not a validated market predictor.</p>
         </div>
-        <div className="privacy-note">
-          <LockKeyhole size={15} />
-          <span>Private by design<br /><small>Your birth details stay on this surface.</small></span>
-        </div>
+        <div className="profile-privacy"><LockKeyhole size={15} /><span>DATA &amp; STORAGE<small>Saved in this browser. Sent to the research service to calculate your profile and related analysis.</small></span></div>
       </section>
-      <section className="profile-layout">
-        <div className="panel profile-panel">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">BIRTH PROFILE · जन्म विवरण</p>
-              <h2>My Kundli inputs</h2>
-            </div>
-            <span className="section-meta"><ShieldCheck size={15} /> Personal layer</span>
-          </div>
-          <div className="form-grid">
-            <label>
-              Birth date
-              <input
-                value={inputs.birthDate}
-                onChange={(event) => updateInput("birthDate", event.target.value)}
-                placeholder="1999-05-12"
-              />
-            </label>
-            <label>
-              Birth time
-              <input
-                value={inputs.birthTime}
-                onChange={(event) => updateInput("birthTime", event.target.value)}
-                placeholder="07:42"
-              />
-            </label>
-            <label className="span-two">
-              Birth place
-              <input
-                value={inputs.place}
-                onChange={(event) => updateInput("place", event.target.value)}
-                placeholder="City, country (e.g. Chandigarh, India)"
-              />
-            </label>
-            <label>
-              Name (optional, numerology)
-              <input
-                value={inputs.name ?? ""}
-                onChange={(event) => updateInput("name", event.target.value)}
-                placeholder="Optional"
-              />
-            </label>
-            <label>
-              Numerology system
-              <select
-                value={inputs.numerologySystem}
-                onChange={(event) => updateInput("numerologySystem", event.target.value)}
-              >
-                <option>Pythagorean</option>
-                <option>Chaldean</option>
-              </select>
-            </label>
-          </div>
 
-          <div className="panel-head" style={{ marginTop: 18 }}>
-            <div>
-              <p className="eyebrow">CALCULATED BY ASTRO ENGINE</p>
-              <h2>Kundli facts (read-only)</h2>
-            </div>
+      <section className="kundli-workspace" aria-label="Kundli profile">
+        <form className="kundli-form" onSubmit={(event) => { event.preventDefault(); void calculateAndSave(); }}>
+          <div className="product-section-heading">
+            <div><p className="page-kicker">01 · BIRTH INPUTS</p><h2>Set the reference sky</h2></div>
+            <span className="section-index">LOCAL TIME · PLACE RESOLVED BY ENGINE</span>
           </div>
-          <div className="form-grid">
-            <label>
-              Rashi
-              <input value={calculated.rashi || "—"} readOnly disabled />
-            </label>
-            <label>
-              Nakshatra
-              <input
-                value={
-                  calculated.nakshatra
-                    ? `${calculated.nakshatra}${calculated.nakshatra_pada ? ` (Pada ${calculated.nakshatra_pada})` : ""}`
-                    : "—"
-                }
-                readOnly
-                disabled
-              />
-            </label>
-            <label>
-              Lagna
-              <input value={calculated.lagna?.sign ?? "—"} readOnly disabled />
-            </label>
-            <label>
-              Grah dasha
-              <input value={dashaLabel || "—"} readOnly disabled />
-            </label>
-            <label>
-              Life path number
-              <input value={calculated.life_path != null ? String(calculated.life_path) : "—"} readOnly disabled />
-            </label>
+          <div className="kundli-input-grid">
+            <label>Birth date<input type="date" value={inputs.birthDate} onChange={(event) => updateInput("birthDate", event.target.value)} required /></label>
+            <label>Birth time<input type="time" value={inputs.birthTime} onChange={(event) => updateInput("birthTime", event.target.value)} required /></label>
+            <label className="field-wide">Birth place<input value={inputs.place} onChange={(event) => updateInput("place", event.target.value)} placeholder="City, region, country" autoComplete="address-level2" required /><small>Use a recognizable place name; the engine resolves its coordinates and timezone.</small></label>
+            <label>Numerology system<select value={inputs.numerologySystem} onChange={(event) => updateInput("numerologySystem", event.target.value as BirthInputs["numerologySystem"])}><option value="Pythagorean">Pythagorean</option><option value="Chaldean">Chaldean</option></select></label>
           </div>
+          {error && <p className="kundli-error" role="alert">{error}</p>}
+          <div className="kundli-form-footer">
+            <span>Calculation runs on the AstroStocks research service. Exact birth inputs are not model-generated chart facts.</span>
+            <button className="product-button primary" type="submit" disabled={calculating}>{calculating ? <><LoaderCircle size={15} className="spin" /> CALCULATING</> : saved ? <><Check size={15} /> PROFILE SAVED</> : <><Save size={15} /> CALCULATE CHART</>}</button>
+          </div>
+        </form>
 
-          {error && (
-            <p style={{ color: "#c45c5c", fontSize: 12, marginTop: 10 }}>{error}</p>
+        <section className={`kundli-result${hasCalculatedProfile ? " has-result" : ""}`} aria-live="polite">
+          <div className="product-section-heading">
+            <div><p className="page-kicker">02 · ENGINE-DERIVED FACTS</p><h2>Your sky</h2></div>
+            {calculated.provenance?.ephemeris_version && <span className="section-index">{calculated.provenance.ephemeris_version}</span>}
+          </div>
+          {hasCalculatedProfile ? (
+            <>
+              {inputsChanged && <p className="kundli-pending">The chart below is your last successful calculation. New inputs take effect only after recalculation; the saved profile remains active until then.</p>}
+              <div className="kundli-chart-layout">
+                <ZodiacWheel rashi={calculated.rashi} nakshatra={calculated.nakshatra} />
+                <div className="kundli-facts">
+                  <div><span>RASHI</span><strong>{calculated.rashi}</strong></div>
+                  <div><span>NAKSHATRA · PADA</span><strong>{calculated.nakshatra} · {calculated.nakshatra_pada || "—"}</strong></div>
+                  <div><span>LAGNA</span><strong>{calculated.lagna?.sign ?? "Unavailable"}</strong></div>
+                  <div><span>CURRENT DASHA</span><strong>{dashaLabel ?? "Unavailable"}</strong></div>
+                  <div><span>LIFE PATH · {calculated.numerology?.system ?? inputs.numerologySystem.toUpperCase()}</span><strong>{calculated.life_path ?? "Unavailable"}</strong></div>
+                </div>
+              </div>
+              {calculated.planetary_positions && Object.keys(calculated.planetary_positions).length > 0 && <div className="planetary-list">
+                <p className="page-kicker">PLANETARY POSITIONS · ENGINE RESPONSE</p>
+                <div>{Object.entries(calculated.planetary_positions).map(([planet, placement]) => <span key={planet}><small>{planet}{placement.retrograde ? " · Rx" : ""}</small><strong>{placement.sign} {placement.degree.toFixed(1)}°</strong></span>)}</div>
+              </div>}
+              {calculated.provenance && <p className="kundli-provenance">RULESET {calculated.provenance.ruleset_version ?? "—"} · EPHEMERIS {calculated.provenance.ephemeris_version ?? "—"} · {calculated.provenance.calculation_timestamp ? new Date(calculated.provenance.calculation_timestamp).toLocaleString() : "CALCULATION TIME UNAVAILABLE"}</p>}
+              <Link href="/compare" className="product-text-link">Explore alignment in Compare <ArrowUpRight size={14} /></Link>
+            </>
+          ) : (
+            <div className="kundli-empty">
+              <ZodiacWheel rashi="" nakshatra="" />
+              <div><strong>Awaiting a calculated chart</strong><p>Enter birth details and calculate to reveal engine-returned placements. Nothing is inferred or filled in before then.</p></div>
+            </div>
           )}
-          <div className="form-footer">
-            <p>
-              <LockKeyhole size={13} /> Calculated values come from Swiss Ephemeris via the research engine. They cannot be fabricated in the form.
-            </p>
-            <button className="primary-button" type="button" onClick={() => void calculateAndSave()} disabled={calculating}>
-              {calculating ? (
-                <><LoaderCircle size={15} className="spin" /> Calculating…</>
-              ) : saved ? (
-                <><Check size={15} /> Saved</>
-              ) : (
-                <><Save size={15} /> Calculate &amp; save</>
-              )}
-            </button>
-          </div>
-        </div>
-        <aside className="panel alignment-preview">
-          <div className="preview-orbit">
-            <div className="orbit-ring ring-one" />
-            <div className="orbit-ring ring-two" />
-            <div className="orbit-core"><Sparkles size={22} /></div>
-          </div>
-          <p className="eyebrow coral">KUNDLI CONNECTION</p>
-          <h2>
-            {calculated.rashi ? `${calculated.rashi} lens` : "Awaiting calculation"}
-            {calculated.life_path != null ? ` · ${calculated.numerology?.system ?? inputs.numerologySystem} ${calculated.life_path}` : ""}
-          </h2>
-          <p>
-            Your profile becomes a consistent personal layer across every stock comparison—never a standalone buy or sell instruction.
-          </p>
-          <div className="preview-flow">
-            <span>User profile</span>
-            <ChevronRight size={14} />
-            <span>Live quote</span>
-            <ChevronRight size={14} />
-            <strong>Alignment signal</strong>
-          </div>
-          <div className="belief-box">
-            <Sparkles size={14} />
-            <span>Astrology and numerology are belief-based simulations, not scientifically validated market predictors.</span>
-          </div>
-          <Link href="/compare" className="text-link">Compare live stocks <ArrowUpRight size={14} /></Link>
-        </aside>
+        </section>
       </section>
+
+      <aside className="profile-caveat"><Sparkles size={14} /><p><strong>A personal interpretation, not a market forecast.</strong> AstroStocks keeps empirical market evidence separate from its belief-based astrology and numerology lens.</p><Link href="/compare">Continue to research <ChevronRight size={14} /></Link></aside>
     </AppShell>
   );
 }

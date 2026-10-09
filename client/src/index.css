@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-:root { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #f4f0e9; background: #0b141d; font-synthesis: none; --ink: #0b141d; --ink-soft: #101d29; --panel: #122230; --panel-raised: #172b3a; --line: rgba(218, 231, 228, .12); --muted: #8da2aa; --parchment: #f4f0e9; --gold: #d6a84f; --teal: #62d8c0; --blue: #75a7ff; --coral: #f18c82; --amber: #e8bd6b; }
+:root { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #f3efe6; background: #050b11; font-synthesis: none; --ink: #050b11; --ink-soft: #0b1620; --panel: #101d27; --panel-raised: #14232e; --line: rgba(191, 208, 210, .15); --muted: #91a1a4; --parchment: #f3efe6; --gold: #d6a84f; --teal: #72c6b5; --blue: #75a7ff; --coral: #cf8578; --amber: #d6a84f; }
 * { box-sizing: border-box; }
 html { background: var(--ink); }
 body { margin: 0; min-width: 320px; background: radial-gradient(circle at 70% -10%, rgba(39, 79, 94, .25), transparent 35%), var(--ink); color: var(--parchment); }

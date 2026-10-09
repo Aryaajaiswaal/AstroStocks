@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Bot, CheckCircle2, ChevronRight, LoaderCircle, Send, ShieldAlert, Sparkles, Wrench } from "lucide-react";
-import { demoProfile } from "@/data/astrostocks";
 
 interface AgentPanelProps { symbols: string[]; }
 interface AgentAnswer {
@@ -33,35 +32,37 @@ interface ChatEntry {
   result?: AgentResult;
 }
 
-const quickPrompts = ["Which of these deserves research attention?", "Compare momentum and risk across my basket.", "How does my Kundli lens change this comparison?"];
+const quickPrompts = ["Which of these deserves research attention?", "Compare momentum and risk across my basket."];
 
 export default function AgentPanel({ symbols }: AgentPanelProps) {
   const [prompt, setPrompt] = useState(quickPrompts[0]);
   const [messages, setMessages] = useState<ChatEntry[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
-  const [profile, setProfile] = useState<Record<string, string>>({ birthDate: demoProfile.birthDate, birthTime: demoProfile.birthTime, place: demoProfile.place, numerologySystem: demoProfile.numerologySystem });
+  const [profile, setProfile] = useState<Record<string, string>>({ numerologySystem: "Pythagorean" });
   const symbolKey = symbols.join(",");
+  const hasCalculatedProfile = profile.calculatedByEngine === "true" && Boolean(profile.rashi && profile.birthDate && profile.birthTime && profile.place);
   const requestController = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem("astro-profile");
     if (saved) {
       try {
-        const parsed = JSON.parse(saved) as Record<string, string>;
+        const parsed = JSON.parse(saved) as Record<string, unknown>;
+        const text = (key: string) => typeof parsed[key] === "string" ? parsed[key] as string : "";
         setProfile({
-          birthDate: parsed.birthDate || demoProfile.birthDate,
-          birthTime: parsed.birthTime || demoProfile.birthTime,
-          place: parsed.place || demoProfile.place,
-          rashi: parsed.rashi || "",
-          nakshatra: parsed.nakshatra || "",
-          dasha: typeof parsed.dasha === "string" ? parsed.dasha : "",
-          lifePath: parsed.lifePath || "",
-          numerologySystem: parsed.numerologySystem || "Pythagorean",
-          calculatedByEngine: parsed.calculatedByEngine || "",
+          birthDate: text("birthDate"),
+          birthTime: text("birthTime"),
+          place: text("place"),
+          rashi: text("rashi"),
+          nakshatra: text("nakshatra"),
+          dasha: parsed.dasha && typeof parsed.dasha === "object" && "mahadasha" in parsed.dasha && typeof parsed.dasha.mahadasha === "string" ? parsed.dasha.mahadasha : "",
+          lifePath: text("lifePath"),
+          numerologySystem: text("numerologySystem") || "Pythagorean",
+          calculatedByEngine: parsed.calculatedByEngine === true ? "true" : "",
         });
       } catch {
-        setError("Saved Kundli profile could not be read. The agent will use its default profile context.");
+        setError("Saved Kundli profile could not be read. Set it up again in My Kundli to include a personal lens.");
       }
     }
   }, []);
@@ -131,10 +132,10 @@ export default function AgentPanel({ symbols }: AgentPanelProps) {
             {running ? <LoaderCircle size={16} className="spin" /> : <Send size={16} />}
           </button>
         </div>
-        {!messages.length && <div className="agent-quick-prompts">{quickPrompts.map((item) => <button type="button" key={item} onClick={() => setPrompt(item)}>{item}</button>)}</div>}
+        {!messages.length && <div className="agent-quick-prompts">{[...quickPrompts, ...(hasCalculatedProfile ? ["How does my Kundli lens change this comparison?"] : [])].map((item) => <button type="button" key={item} onClick={() => setPrompt(item)}>{item}</button>)}</div>}
       </form>
       {error && <div className="agent-error"><ShieldAlert size={14} />{error}</div>}
-      {running && <div className="agent-thinking"><span className="thinking-orb"><Sparkles size={15} /></span><span><strong>Agent is working</strong><small>Planning your question → fetching live quotes → checking your Kundli context → writing an evidence-led read.</small></span><i /><i /><i /></div>}
+      {running && <div className="agent-thinking" role="status" aria-live="polite"><span className="thinking-orb"><Sparkles size={15} /></span><span><strong>Research request in progress</strong><small>Waiting for the research service to return its completed and unavailable evidence states.</small></span><i /><i /><i /></div>}
       {messages.length > 0 && (
         <div className="agent-conversation" aria-live="polite" aria-label="Research conversation">
           {messages.map((message) => message.role === "user"
@@ -162,7 +163,7 @@ export default function AgentPanel({ symbols }: AgentPanelProps) {
           )}
         </div>
       )}
-      <p className="agent-footnote">The agent can research and explain, but it cannot place orders. Live data is factual; Vedic and numerology context is belief-based and not scientifically validated.</p>
+      <p className="agent-footnote">The agent can research and explain, but it cannot place orders. Market evidence is kept separate from the belief-based Vedic lens{hasCalculatedProfile ? " calculated from your saved Kundli" : " (available after a Kundli calculation)"}.</p>
     </section>
   );
 }
