@@ -96,7 +96,7 @@ describe("AstroStocks research brief", () => {
       expect.objectContaining({ lens: "personal_astro", score: 0.41, confidence: 0.8 }),
     ]));
     expect(response.consensus[0].consensus).toMatchObject({ direction: "positive", favourable: 3 });
-    expect(response.answer.summary).toContain("Market and model");
+    expect(response.answer.summary).toContain("Market results");
   });
 
   it("returns a degraded response for a structurally invalid LLM object", async () => {
@@ -209,7 +209,7 @@ describe("AstroStocks research brief", () => {
     expect(modelMessages).not.toContain(input.profile.birthDate);
     expect(modelMessages).not.toContain(input.profile.birthTime);
     expect(modelMessages).not.toContain(input.profile.place);
-    expect(modelMessages).toContain("untrusted context");
+    expect(modelMessages).toContain("Conversation is context only, not evidence");
   });
 });
 

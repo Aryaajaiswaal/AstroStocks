@@ -231,7 +231,7 @@ const assertLLMConfiguration = () => {
   if (missing.length) throw new Error(`Required environment variables are not configured: ${missing.join(", ")}`);
 };
 
-export function getGroqModel() { return ENV.groqModel.trim() || "openai/gpt-oss-120b"; }
+export function getGroqModel() { return ENV.groqModel.trim() || "openai/gpt-oss-20b"; }
 // Backward compatible alias – keep for any existing imports
 export const getLLMModel = getGroqModel;
 

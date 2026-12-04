@@ -73,6 +73,10 @@ docker run --rm -p 3000:3000 --env-file .env astrostocks
 
 Set the required provider and platform environment variables in `.env` before running the container. The image includes the built application, production Node dependencies, and the research engine; build tools, tests, and documentation stay out of the runtime image. The container health check uses `/api/ready` and waits for both services.
 
+Copy `.env.example` to `.env` and set `GROQ_API_KEY` to enable AI research briefs. The core dashboard and deterministic research engine start without it. Configure `MANUS_PROJECT_ID`, `MANUS_JWT_SECRET`, `MANUS_OAUTH_API_URL`, and `DATABASE_URL` only when enabling the managed OAuth/database integration. Never commit `.env`; rotate any key that has been shared or exposed.
+
+GitHub Actions runs the typecheck, application tests, production build, and Python engine tests for pushes and pull requests. GitHub stores this source code and runs CI; it does not host this full-stack Node/Python app as a live website. To serve it publicly, deploy the Docker image to a container host and configure its environment variables, persistent secrets, HTTPS, and health check. Set `ASTRO_ENGINE_URL` only when running the research engine as a separate service.
+
 ## Agentic research loop
 
 The home workspace includes an AstroStocks Agent. Each run follows an explicit loop: **plan the request → fetch live NSE quotes → load the user's Kundli context when requested → synthesize an action-neutral research brief**. The UI supports follow-up turns within the active stock basket, exposes the executed tool trace, confidence, watchlist reasoning, next research steps, and guardrails. Conversation history is bounded, treated as untrusted intent context, and never accepted as evidence; the model receives only derived Kundli facts, not the saved raw birth profile. The agent does not place orders or call broker APIs.
