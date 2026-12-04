@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="AstroStocks mark">
+  <rect width="128" height="128" rx="28" fill="#0b141d"/>
+  <circle cx="64" cy="64" r="37" fill="none" stroke="#d6a84f" stroke-width="5" opacity=".9"/>
+  <ellipse cx="64" cy="64" rx="47" ry="19" fill="none" stroke="#f18c82" stroke-width="3" opacity=".8" transform="rotate(35 64 64)"/>
+  <ellipse cx="64" cy="64" rx="47" ry="19" fill="none" stroke="#62d8c0" stroke-width="3" opacity=".8" transform="rotate(-35 64 64)"/>
+  <circle cx="64" cy="64" r="13" fill="#f18c82" opacity=".18" stroke="#f18c82" stroke-width="3"/>
+  <circle cx="64" cy="64" r="4" fill="#fff3c7"/>
+  <circle cx="98" cy="30" r="5" fill="#fff3c7"/>
+</svg>

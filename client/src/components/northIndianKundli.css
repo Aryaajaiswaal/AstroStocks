@@ -1,0 +1,35 @@
+.north-kundli { min-width: 0; }
+.north-kundli-figure { width: min(100%, 410px); margin: 0 auto; }
+.north-kundli-figure svg { display: block; width: 100%; overflow: visible; }
+.north-kundli-figure figcaption { margin-top: 9px; color: #a7b3af; font: 12px "SFMono-Regular", Consolas, monospace; text-align: center; }
+.north-kundli-frame { fill: rgba(5, 13, 19, .45); stroke: rgba(214, 168, 79, .62); stroke-width: 1.5; }
+.north-kundli-house { cursor: pointer; outline: none; }
+.north-kundli-house polygon { fill: rgba(8, 19, 26, .72); stroke: rgba(214, 168, 79, .53); stroke-width: 1; transition: fill .18s ease, stroke .18s ease; }
+.north-kundli-house:hover polygon, .north-kundli-house:focus-visible polygon, .north-kundli-house.is-selected polygon { fill: rgba(214, 168, 79, .13); stroke: #e2bf70; stroke-width: 1.7; }
+.north-kundli-house text { pointer-events: none; text-anchor: middle; }
+.north-kundli-house-number { fill: #a0afab; font: 12px "SFMono-Regular", Consolas, monospace; }
+.north-kundli-sign { fill: #e3d8b8; font: 12px Georgia, "Times New Roman", serif; }
+.north-kundli-planets { fill: #8ed1be; font: 12px "SFMono-Regular", Consolas, monospace; }
+.north-kundli-center { fill: #74878b; font: 12px "SFMono-Regular", Consolas, monospace; text-anchor: middle; pointer-events: none; }
+.north-kundli-detail { margin-top: 16px; padding: 14px; border-left: 1px solid rgba(214, 168, 79, .48); background: rgba(4, 10, 15, .55); }
+.north-kundli-detail > span { color: #c6a85e; font: 12px "SFMono-Regular", Consolas, monospace; letter-spacing: .1em; }
+.north-kundli-detail h3 { margin: 6px 0 8px; color: #e5dfd1; font: 400 22.8px Georgia, "Times New Roman", serif; }
+.north-kundli-detail p, .north-kundli-detail small { color: #9ba9a5; font-size: 12px; line-height: 1.55; }
+.north-kundli-detail p { margin: 6px 0; }
+.north-kundli-detail ul { margin: 10px 0; padding: 0; list-style: none; }
+.north-kundli-detail li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid rgba(191, 208, 210, .11); color: #b7c5bf; font-size: 12px; }
+.north-kundli-detail li strong { color: #d6c58e; font-weight: 500; }
+.north-kundli-unavailable { min-height: 250px; display: grid; align-content: center; padding: 20px; border: 1px dashed rgba(191, 208, 210, .2); color: #a5b1ac; text-align: center; }
+.north-kundli-unavailable strong { color: #d8c98f; font: 400 24px Georgia, "Times New Roman", serif; }
+.north-kundli-unavailable p { font-size: 12px; line-height: 1.6; }
+.kundli-transits { margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(191, 208, 210, .16); }
+.kundli-transits .product-section-heading { align-items: flex-end; margin-bottom: 12px; }
+.kundli-transits .product-section-heading h3 { margin: 5px 0 0; color: #e4dfd4; font: 400 22.8px Georgia, "Times New Roman", serif; }
+.transit-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; border: 1px solid rgba(191, 208, 210, .12); background: rgba(191, 208, 210, .1); }
+.transit-list > span { display: grid; gap: 5px; padding: 10px; background: rgba(5, 13, 19, .9); }
+.transit-list small { color: #9ca9a5; font-size: 12px; }
+.transit-list strong { color: #d9c788; font: 500 12px "SFMono-Regular", Consolas, monospace; }
+
+@media (max-width: 640px) {
+  .transit-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
