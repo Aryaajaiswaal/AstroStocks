@@ -75,7 +75,7 @@ Set the required provider and platform environment variables in `.env` before ru
 
 Copy `.env.example` to `.env` and set `GROQ_API_KEY` to enable AI research briefs. The core dashboard and deterministic research engine start without it. Configure `MANUS_PROJECT_ID`, `MANUS_JWT_SECRET`, `MANUS_OAUTH_API_URL`, and `DATABASE_URL` only when enabling the managed OAuth/database integration. Never commit `.env`; rotate any key that has been shared or exposed.
 
-GitHub Actions runs the typecheck, application tests, production build, and Python engine tests for pushes and pull requests. GitHub stores this source code and runs CI; it does not host this full-stack Node/Python app as a live website. To serve it publicly, deploy the Docker image to a container host and configure its environment variables, persistent secrets, HTTPS, and health check. Set `ASTRO_ENGINE_URL` only when running the research engine as a separate service.
+GitHub Actions runs the typecheck, application tests, production build, and Python engine tests for pushes and pull requests. GitHub stores this source code and runs CI; it does not host this full-stack Node/Python app as a live website. The included [`render.yaml`](./render.yaml) configures a no-cost Render demo. Render's free service tier sleeps when idle, has 512 MB of memory, and is not intended for production; use a paid instance for a reliable public deployment. Configure provider keys as Render environment secrets, never in the Blueprint or repository. Set `ASTRO_ENGINE_URL` only when running the research engine as a separate service.
 
 ## Agentic research loop
 

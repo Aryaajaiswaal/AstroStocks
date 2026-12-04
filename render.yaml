@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: astrostocks
+    runtime: docker
+    branch: main
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: ASTRO_ENGINE_PORT
+        value: "8001"
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
